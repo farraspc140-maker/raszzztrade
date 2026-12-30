@@ -2,25 +2,45 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST saja' });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(500).json({ error: 'GEMINI_API_KEY belum diisi di Vercel' });
-  const { pair, tf, style, method, image, question, last } = req.body || {};
-  if (!image) return res.status(400).json({ error: 'Unggah screenshot grafik dulu' });
-  const prompt = `Kamu RaszzzTrade.AI. Analisis screenshot grafik. Pair ${pair}, timeframe ${tf}, gaya ${style}, metode ${method}.
+  const { pair, tf, style, method, image, question, last, chat, history, cek } = req.body || {};
+  const daftar = (process.env.KODE_AKSES || '').trim();
+  if (daftar) {
+    const kode = String(req.headers['x-kode'] || '').trim();
+    const cocok = daftar.split(',').some(x => {
+      const [k, sampai] = x.trim().split(':');
+      return k && k === kode && Date.now() < Date.parse(sampai + 'T23:59:59+07:00');
+    });
+    if (!cocok) return res.status(401).json({ error: 'Kode akses salah atau habis' });
+  }
+  if (cek) return res.json({ ok: true });
+  if (!chat && !image) return res.status(400).json({ error: 'Unggah screenshot grafik dulu' });
+  let prompt = `Kamu RaszzzTrade.AI. Analisis screenshot grafik. Pair ${pair}, timeframe ${tf}, gaya ${style}, metode ${method}.
 Jika bukan grafik atau tidak cocok dengan pair, isi sinyal "" dan jelaskan.
 ${question ? `Sinyal sebelumnya: ${JSON.stringify(last)}. Pertanyaan: ${String(question).slice(0, 300)}. Jawab di alasan.` : ''}
-Balas JSON: {"sinyal":"BUY"|"SELL"|"","alasan":"bahasa Indonesia, apa dan mengapa, maks 90 kata","hargaUSD":angka harga terakhir yang terbaca di chart atau null}`;
+Balas JSON: {"sinyal":"BUY"|"SELL"|"","alasan":"bahasa Indonesia, apa dan mengapa, maks 90 kata","hargaUSD":harga terakhir yang terbaca di chart atau null,"entry":angka atau null,"sl":angka atau null,"tp":angka atau null,"waktu":"syarat kapan harus entry, maks 30 kata"}
+Entry, sl, tp harus berdasarkan level yang terlihat di chart. Jika skala harga tidak terbaca, isi null. BUY: sl<entry<tp. SELL: tp<entry<sl.`;
+  if (chat) prompt = `Kamu asisten AI serbaguna bernama RaszzzTrade.AI. Jawab jujur dalam bahasa Indonesia, ringkas. Jangan menjanjikan profit.
+Riwayat: ${JSON.stringify(history || []).slice(0, 3000)}
+Pertanyaan: ${String(question).slice(0, 1000)}
+${image ? 'Ada foto terlampir, jawab berdasarkan foto itu.' : ''}
+Balas JSON: {"jawaban":"..."}`;
   try {
     const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: image } }] }],
+        contents: [{ parts: [{ text: prompt }, ...(chat && !image ? [] : [{ inline_data: { mime_type: 'image/jpeg', data: image } }])] }],
         generationConfig: { responseMimeType: 'application/json' }
       })
     });
     if (!r.ok) return res.status(r.status).json({ error: r.status === 429 ? 'Kuota AI habis, coba lagi nanti' : 'Layanan AI error ' + r.status });
     const j = await r.json();
     const out = JSON.parse(j.candidates[0].content.parts.map(p => p.text || '').join(''));
+    if (chat) return res.json(out);
+    const { entry: e, sl, tp } = out;
+    const urut = out.sinyal === 'BUY' ? sl < e && e < tp : out.sinyal === 'SELL' ? tp < e && e < sl : false;
+    if (!urut || [e, sl, tp].some(n => typeof n !== 'number')) out.entry = out.sl = out.tp = null;
     try {
       const fx = await (await fetch('https://open.er-api.com/v6/latest/USD')).json();
       out.kursIDR = fx.rates.IDR;
