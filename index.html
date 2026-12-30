@@ -30,6 +30,8 @@ small{color:#999}a{color:#d9b45b;display:block;overflow-wrap:anywhere}
 <body>
 <main>
 <h1>RaszzzTrade.AI</h1>
+<div class="grid"><button id="bC">💬 AI Biasa</button><button id="bA" class="alt">📈 Analisis Trading</button></div>
+<div id="tabA" hidden>
 <div class="card"><canvas id="cv" width="600" height="220"></canvas><small>Gambar ilustrasi, bukan harga live.</small></div>
 <div class="card">
 <div class="grid">
@@ -55,12 +57,15 @@ small{color:#999}a{color:#d9b45b;display:block;overflow-wrap:anywhere}
 <label>Tanya alasannya<input id="q" placeholder="Mengapa bukan sebaliknya?"></label>
 <button id="ask">Tanya</button>
 </div>
+</div>
+<div id="tabC">
 <div class="card">
 <b>💬 AI Biasa</b>
 <div id="log" style="white-space:pre-wrap"></div>
 <label>Foto (opsional)<input type="file" id="cf" accept="image/*"></label>
 <input id="cq" placeholder="Tanya apa saja…">
 <button id="kirim">Kirim</button>
+</div>
 </div>
 <p><small>Sinyal AI bisa salah dan bukan nasihat keuangan. Coba di akun demo dulu; bila pakai uang asli, selalu pasang stop loss.</small></p>
 </main>
@@ -109,6 +114,8 @@ document.body.insertAdjacentHTML('beforeend',`<div id="kunci" style="position:fi
 $('masuk').onclick=()=>{kode=$('masukkan').value.trim();cekKunci()};
 }
 cekKunci().catch(()=>{});
+function tab(c){$('tabA').hidden=c;$('tabC').hidden=!c;$('bA').className=c?'alt':'';$('bC').className=c?'':'alt';if(window.speechSynthesis)speechSynthesis.cancel()}
+$('bA').onclick=()=>tab(false);$('bC').onclick=()=>tab(true);
 const hist=[];
 $('kirim').onclick=async()=>{
 const f=$('cf').files[0];const q=$('cq').value.trim()||(f?'Jelaskan foto ini':'');if(!q)return;
