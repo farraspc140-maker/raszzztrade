@@ -21,8 +21,9 @@ module.exports = async (req, res) => {
       const id = String(req.headers['x-perangkat'] || '').slice(0, 64);
       if (!id) return res.status(401).json({ error: 'Perangkat tidak dikenali, muat ulang aplikasi' });
       try {
-        await redis(['SET', 'perangkat:' + kode, id, 'NX']);
-        if (await redis(['GET', 'perangkat:' + kode]) !== id)
+        const slot = (id.startsWith('mt5-') ? 'mt5:' : 'perangkat:') + kode;
+        await redis(['SET', slot, id, 'NX']);
+        if (await redis(['GET', slot]) !== id)
           return res.status(401).json({ error: 'Kode ini sudah dipakai di perangkat lain' });
       } catch {
         return res.status(401).json({ error: 'Database belum tersambung, hubungi penjual' });
@@ -47,7 +48,7 @@ Balas JSON: {"jawaban":"..."}`;
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }, ...(chat && !image ? [] : [{ inline_data: { mime_type: 'image/jpeg', data: image } }])] }],
+        contents: [{ parts: [{ text: prompt }, ...(chat && !image ? [] : [{ inline_data: { mime_type: image.startsWith('iVBOR') ? 'image/png' : 'image/jpeg', data: image } }])] }],
         generationConfig: { responseMimeType: 'application/json' }
       })
     });
