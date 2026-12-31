@@ -104,12 +104,15 @@ $('ask').onclick=()=>{const q=$('q').value.trim();if(q)run(q)};
 const WA='628xxxx';
 const ambil=()=>{try{return localStorage.getItem('kode')||''}catch(e){return ''}};
 let kode=ambil();
-function head(){return{'Content-Type':'application/json','x-kode':kode}}
+let perangkat='';
+try{perangkat=localStorage.getItem('perangkat')||''}catch(e){}
+if(!perangkat){perangkat=Date.now().toString(36)+Math.random().toString(36).slice(2,12);try{localStorage.setItem('perangkat',perangkat)}catch(e){}}
+function head(){return{'Content-Type':'application/json','x-kode':kode,'x-perangkat':perangkat}}
 const kirimAPI=b=>fetch('/api/analyze',{method:'POST',headers:head(),body:JSON.stringify(b)});
 async function cekKunci(){
 const r=await kirimAPI({cek:true});
 if(r.status!==401){const k=$('kunci');if(k)k.remove();try{localStorage.setItem('kode',kode)}catch(e){}return}
-if($('kunci')){$('pesan').textContent='Kode salah atau sudah habis.';return}
+if($('kunci')){$('pesan').textContent=(await r.json()).error;return}
 document.body.insertAdjacentHTML('beforeend',`<div id="kunci" style="position:fixed;inset:0;background:#050505;z-index:9;padding:60px 24px;text-align:center"><h1>RaszzzTrade.AI</h1><p>Akses Pro Rp99.000 / bulan</p><a href="https://wa.me/${WA}">Beli kode lewat WhatsApp</a><input id="masukkan" placeholder="Masukkan kode akses"><button id="masuk">Masuk</button><p id="pesan"></p></div>`);
 $('masuk').onclick=()=>{kode=$('masukkan').value.trim();cekKunci()};
 }
