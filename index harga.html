@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>RaszzzTrade.AI</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<meta name="theme-color" content="#050505">
+<meta name="claude:search" content="Asisten analisis grafik trading berbahasa Indonesia. Unggah screenshot chart, dapatkan sinyal BUY atau SELL beserta alasan, harga dalam rupiah, dan suara. Tampilan hitam elegan dengan aksen emas.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#050505;color:#eee;font:15px/1.55 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{margin:8px 0;font:700 30px Georgia,serif;color:#d9b45b;text-align:center}
+.card{background:#0f0f11;border:1px solid #2b2618;border-radius:14px;padding:14px;margin:12px 0}
+canvas{width:100%;height:auto;display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:12px;color:#aaa;display:block}
+select,input,button{width:100%;margin-top:4px;padding:11px;border-radius:9px;border:1px solid #38331f;background:#17171a;color:#eee;font:inherit}
+button{cursor:pointer;background:#d9b45b;color:#111;font-weight:700}
+button.alt{background:#17171a;color:#d9b45b}
+button:disabled{opacity:.5}
+#sig{font-size:64px;font-weight:800;text-align:center;letter-spacing:4px}
+.BUY{color:#2ecc80}.SELL{color:#ff5a5f}
+small{color:#999}a{color:#d9b45b;display:block;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>RaszzzTrade.AI</h1>
+<div class="grid"><button id="bC">💬 AI Biasa</button><button id="bA" class="alt">📈 Analisis Trading</button></div>
+<div id="tabA" hidden>
+<div class="card"><canvas id="cv" width="600" height="220"></canvas><small>Gambar ilustrasi, bukan harga live.</small></div>
+<div class="card">
+<div class="grid">
+<label>Pasangan<select id="pair"><option>XAUUSD</option><option>BTCUSD</option><option>ETHUSD</option><option>EURUSD</option></select></label>
+<label>Timeframe<select id="tf"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></label>
+<label>Gaya<select id="style"><option>Scalping</option><option selected>Intraday</option><option>Swing</option></select></label>
+<label>Metode<select id="method"><option>Gabungan</option><option>Price Action</option><option>Support dan Resistance</option><option>Smart Money Concept</option><option>EMA dan RSI</option></select></label>
+</div>
+<p><label>Screenshot grafik (wajib)<input type="file" id="img" accept="image/*"></label></p>
+<button id="go">Analisis Sekarang</button>
+</div>
+<div class="card">
+<div id="sig">—</div>
+<div id="price" style="text-align:center;color:#d9b45b"></div>
+<div id="lv" style="text-align:center;white-space:pre-line;font-weight:700"></div>
+<p id="why">Pilih opsi, unggah screenshot, lalu tekan Analisis.</p>
+<small id="basis"></small>
+
+<div class="grid"><button class="alt" id="play">🔊 Putar suara</button><button class="alt" id="stop">⏹ Stop</button></div>
+<small id="voice"></small>
+</div>
+<div class="card">
+<label>Tanya alasannya<input id="q" placeholder="Mengapa bukan sebaliknya?"></label>
+<button id="ask">Tanya</button>
+</div>
+</div>
+<div id="tabC">
+<div class="card">
+<b>💬 AI Biasa</b>
+<div id="log" style="white-space:pre-wrap"></div>
+<label>Foto (opsional)<input type="file" id="cf" accept="image/*"></label>
+<input id="cq" placeholder="Tanya apa saja…">
+<button id="kirim">Kirim</button>
+</div>
+</div>
+<p><small>Sinyal AI bisa salah dan bukan nasihat keuangan. Coba di akun demo dulu; bila pakai uang asli, selalu pasang stop loss.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+(function(){const c=$('cv').getContext('2d');let p=150;c.strokeStyle='#1d1d20';for(let y=20;y<220;y+=40){c.beginPath();c.moveTo(0,y);c.lineTo(600,y);c.stroke()}
+const pts=[];for(let i=0;i<40;i++){const o=p;p=Math.max(40,Math.min(185,o+Math.sin(i/4)*9-3+Math.sin(i*7)*14));const col=p<o?'#2ecc80':'#ff5a5f',x=i*15+4;c.fillStyle=col;c.fillRect(x+4,Math.min(o,p)-10,2,Math.abs(p-o)+20);c.fillRect(x,Math.min(o,p),10,Math.abs(p-o)+2);pts.push([x+5,(o+p)/2])}
+c.strokeStyle='#d9b45b';c.lineWidth=2;c.beginPath();pts.forEach((a,i)=>{const s=pts.slice(Math.max(0,i-6),i+1),y=s.reduce((t,b)=>t+b[1],0)/s.length;i?c.lineTo(a[0],y):c.moveTo(a[0],y)});c.stroke()})();
+
+let last=null,speech='';
+function speak(){if(!speech)return;if(!window.speechSynthesis){$('voice').textContent='Perangkat ini tidak mendukung suara.';return}
+speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speech);u.lang='id-ID';const v=speechSynthesis.getVoices().find(v=>/^id/i.test(v.lang));if(v)u.voice=v;else $('voice').textContent='Jika tidak terdengar berbahasa Indonesia, pasang suara Indonesia di pengaturan text-to-speech HP.';
+u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')$('voice').textContent='Suara gagal diputar di browser ini.'};speechSynthesis.speak(u)}
+$('play').onclick=speak;$('stop').onclick=()=>window.speechSynthesis&&speechSynthesis.cancel();
+const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+function shrink(file){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};i.onerror=no;i.src=URL.createObjectURL(file)})}
+async function run(question){
+const file=$('img').files[0];if(!file){$('why').textContent='Unggah screenshot grafik dulu.';return}
+const go=$('go'),ask=$('ask');go.disabled=ask.disabled=true;$('why').textContent='Menganalisis…';
+try{
+const r=await fetch('/api/analyze',{method:'POST',headers:head(),body:JSON.stringify({pair:$('pair').value,tf:$('tf').value,style:$('style').value,method:$('method').value,image:await shrink(file),question,last})});
+const d=await r.json();if(!r.ok)throw new Error(d.error);
+const s=d.sinyal==='BUY'||d.sinyal==='SELL'?d.sinyal:'';
+last=d;$('sig').textContent=s||'—';$('sig').className=s;$('why').textContent=d.alasan;
+$('price').textContent=typeof d.hargaUSD==='number'?`US$${d.hargaUSD.toLocaleString('id-ID')}`+(d.kursIDR?` ≈ ${rp(d.hargaUSD*d.kursIDR)} (kurs ${rp(d.kursIDR)})`:''):'';
+$('basis').textContent='Dasar: screenshot Anda • '+new Date().toLocaleString('id-ID');
+$('lv').textContent=s&&d.entry!=null?`Entry: ${d.entry}\nStop Loss: ${d.sl}\nTake Profit: ${d.tp}\nKapan entry: ${d.waktu||'-'}`:'Level Entry/SL/TP tidak tersedia.';
+speech=(s&&d.entry!=null?`Entry ${d.entry}, stop loss ${d.sl}, take profit ${d.tp}. `:'')+(s?`Sinyal ${s==='BUY'?'bai':'sel'}. `:'')+d.alasan;speak();
+}catch(e){$('why').textContent=e.message||'Analisis gagal.'}
+finally{go.disabled=ask.disabled=false}
+}
+function reset(){last=null;speech='';$('sig').textContent='—';$('sig').className='';$('price').textContent=$('basis').textContent=$('lv').textContent='';$('why').textContent='Tekan Analisis.'}
+$('img').onchange=$('pair').onchange=$('tf').onchange=reset;
+$('go').onclick=()=>run('');
+$('ask').onclick=()=>{const q=$('q').value.trim();if(q)run(q)};
+const WA='628xxxx';
+const ambil=()=>{try{return localStorage.getItem('kode')||''}catch(e){return ''}};
+let kode=ambil();
+let perangkat='';
+try{perangkat=localStorage.getItem('perangkat')||''}catch(e){}
+if(!perangkat){perangkat=Date.now().toString(36)+Math.random().toString(36).slice(2,12);try{localStorage.setItem('perangkat',perangkat)}catch(e){}}
+function head(){return{'Content-Type':'application/json','x-kode':kode,'x-perangkat':perangkat}}
+const kirimAPI=b=>fetch('/api/analyze',{method:'POST',headers:head(),body:JSON.stringify(b)});
+async function cekKunci(){
+const r=await kirimAPI({cek:true});
+if(r.status!==401){const k=$('kunci');if(k)k.remove();try{localStorage.setItem('kode',kode)}catch(e){}return}
+if($('kunci')){$('pesan').textContent=(await r.json()).error;return}
+document.body.insertAdjacentHTML('beforeend',`<div id="kunci" style="position:fixed;inset:0;background:#050505;z-index:9;padding:60px 24px;text-align:center"><h1>RaszzzTrade.AI</h1><p>Pro Rp50.000 / bulan<br>Premium Rp500.000 / tahun</p><a href="https://wa.me/${WA}">Beli kode lewat WhatsApp</a><input id="masukkan" placeholder="Masukkan kode akses"><button id="masuk">Masuk</button><p id="pesan"></p></div>`);
+$('masuk').onclick=()=>{kode=$('masukkan').value.trim();cekKunci()};
+}
+cekKunci().catch(()=>{});
+function tab(c){$('tabA').hidden=c;$('tabC').hidden=!c;$('bA').className=c?'alt':'';$('bC').className=c?'':'alt';if(window.speechSynthesis)speechSynthesis.cancel()}
+$('bA').onclick=()=>tab(false);$('bC').onclick=()=>tab(true);
+const hist=[];
+$('kirim').onclick=async()=>{
+const f=$('cf').files[0];const q=$('cq').value.trim()||(f?'Jelaskan foto ini':'');if(!q)return;
+$('kirim').disabled=true;$('log').append('\nAnda: '+q+(f?' [foto]':'')+'\n');
+try{const r=await kirimAPI({chat:true,question:q,history:hist.slice(-6),image:f?await shrink(f):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error);
+$('log').append('AI: '+d.jawaban+'\n');hist.push({q,a:d.jawaban});$('cq').value=$('cf').value='';speech=d.jawaban;speak()}
+catch(e){$('log').append((e.message||'Gagal, coba lagi.')+'\n')}
+finally{$('kirim').disabled=false}
+};
+</script>
+</body>
+</html>
