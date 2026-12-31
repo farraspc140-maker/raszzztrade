@@ -113,7 +113,7 @@ async function cekKunci(){
 const r=await kirimAPI({cek:true});
 if(r.status!==401){const k=$('kunci');if(k)k.remove();try{localStorage.setItem('kode',kode)}catch(e){}return}
 if($('kunci')){$('pesan').textContent=(await r.json()).error;return}
-document.body.insertAdjacentHTML('beforeend',`<div id="kunci" style="position:fixed;inset:0;background:#050505;z-index:9;padding:60px 24px;text-align:center"><h1>RaszzzTrade.AI</h1><p>Pro Rp50.000 / bulan<br>Premium Rp300.000 / tahun</p><a href="https://wa.me/${WA}">Beli kode lewat WhatsApp</a><input id="masukkan" placeholder="Masukkan kode akses"><button id="masuk">Masuk</button><p id="pesan"></p></div>`);
+document.body.insertAdjacentHTML('beforeend',`<div id="kunci" style="position:fixed;inset:0;background:#050505;z-index:9;padding:60px 24px;text-align:center"><h1>RaszzzTrade.AI</h1><p>Pro Rp50.000 / bulan<br>Premium Rp500.000 / tahun</p><a href="https://wa.me/${WA}">Beli kode lewat WhatsApp</a><input id="masukkan" placeholder="Masukkan kode akses"><button id="masuk">Masuk</button><p id="pesan"></p></div>`);
 $('masuk').onclick=()=>{kode=$('masukkan').value.trim();cekKunci()};
 }
 cekKunci().catch(()=>{});
