@@ -35,7 +35,8 @@ module.exports = async (req, res) => {
   let prompt = `Kamu RaszzzTrade.AI. Analisis screenshot grafik. Pair ${pair}, timeframe ${tf}, gaya ${style}, metode ${method}.
 Jika bukan grafik atau tidak cocok dengan pair, isi sinyal "" dan jelaskan.
 ${question ? `Sinyal sebelumnya: ${JSON.stringify(last)}. Pertanyaan: ${String(question).slice(0, 300)}. Jawab di alasan.` : ''}
-Balas JSON: {"sinyal":"BUY"|"SELL"|"","alasan":"bahasa Indonesia, apa dan mengapa, maks 90 kata","hargaUSD":harga terakhir yang terbaca di chart atau null,"entry":angka atau null,"sl":angka atau null,"tp":angka atau null,"waktu":"syarat kapan harus entry, maks 30 kata"}
+Isi juga tren, momentum, support, resistance hanya dari yang terlihat di chart (string singkat, atau "-").
+Balas JSON: {"tren":"","momentum":"","support":"","resistance":"","sinyal":"BUY"|"SELL"|"","alasan":"bahasa Indonesia, apa dan mengapa, maks 90 kata","hargaUSD":harga terakhir yang terbaca di chart atau null,"entry":angka atau null,"sl":angka atau null,"tp":angka atau null,"waktu":"syarat kapan harus entry, maks 30 kata"}
 Entry, sl, tp harus berdasarkan level yang terlihat di chart. Jika skala harga tidak terbaca, isi null. BUY: sl<entry<tp. SELL: tp<entry<sl.`;
   if (chat) prompt = `Kamu asisten AI serbaguna bernama RaszzzTrade.AI. Jawab jujur dalam bahasa Indonesia, ringkas. Jangan menjanjikan profit.
 Riwayat: ${JSON.stringify(history || []).slice(0, 3000)}

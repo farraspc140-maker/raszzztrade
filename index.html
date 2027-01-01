@@ -25,12 +25,23 @@ button:disabled{opacity:.5}
 #sig{font-size:64px;font-weight:800;text-align:center;letter-spacing:4px}
 .BUY{color:#2ecc80}.SELL{color:#ff5a5f}
 small{color:#999}a{color:#d9b45b;display:block;overflow-wrap:anywhere}
+body{background:radial-gradient(circle at 80% 0,#1b1a4a 0,#070915 45%) fixed,#070915;padding-bottom:84px}
+h1{text-align:left;font:800 24px system-ui,sans-serif}h1 small{display:block;font:400 12px system-ui}
+.card{background:#10132a;border-color:#262b55;border-radius:18px}
+select,input{background:#171b38;border-color:#2f3566}
+button.alt{background:#171b38;border-color:#2f3566}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#0b0e1f;border-top:1px solid #262b55;z-index:5}
+#hasil{border-width:2px}#hasil.BUY{background:linear-gradient(120deg,#0d4a2c,#10132a);border-color:#2ecc80}#hasil.SELL{background:linear-gradient(120deg,#571a24,#10132a);border-color:#ff5a5f}
+#hasil #sig{font-size:54px}#rr{text-align:center;color:#aab}
+.lvl{border-left:3px solid;padding:4px 10px;margin:10px 0}.lvl b{display:block;font-size:20px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #232850}
+#kunci{background:#070915!important}
 </style>
 </head>
 <body>
 <main>
-<h1>RaszzzTrade.AI</h1>
-<div class="grid"><button id="bC">💬 AI Biasa</button><button id="bA" class="alt">📈 Analisis Trading</button></div>
+<h1>📊 RaszzzTrade.AI<small>Analisis • Rencana • Trading lebih cermat</small></h1>
+<div id="nav"><button id="bC">💬 AI</button><button id="bA" class="alt">📈 Analisis</button><button id="bR" class="alt">🕘 Riwayat</button></div>
 <div id="tabA" hidden>
 <div class="card"><canvas id="cv" width="600" height="220"></canvas><small>Gambar ilustrasi, bukan harga live.</small></div>
 <div class="card">
@@ -43,8 +54,10 @@ small{color:#999}a{color:#d9b45b;display:block;overflow-wrap:anywhere}
 <p><label>Screenshot grafik (wajib)<input type="file" id="img" accept="image/*"></label></p>
 <button id="go">Analisis Sekarang</button>
 </div>
-<div class="card">
+<div class="card" id="hasil">
+<small>REKOMENDASI</small>
 <div id="sig">—</div>
+<div id="rr"></div>
 <div id="price" style="text-align:center;color:#d9b45b"></div>
 <div id="lv" style="text-align:center;white-space:pre-line;font-weight:700"></div>
 <p id="why">Pilih opsi, unggah screenshot, lalu tekan Analisis.</p>
@@ -53,11 +66,16 @@ small{color:#999}a{color:#d9b45b;display:block;overflow-wrap:anywhere}
 <div class="grid"><button class="alt" id="play">🔊 Putar suara</button><button class="alt" id="stop">⏹ Stop</button></div>
 <small id="voice"></small>
 </div>
+<div id="plan" hidden>
+<div class="card"><b>🎯 Panduan Entry</b><div id="guide"></div></div>
+<div class="card"><b>📉 Analisis Teknikal</b><div id="tek"></div></div>
+</div>
 <div class="card">
 <label>Tanya alasannya<input id="q" placeholder="Mengapa bukan sebaliknya?"></label>
 <button id="ask">Tanya</button>
 </div>
 </div>
+<div id="tabR" hidden><div class="card"><b>🕘 Riwayat Analisis</b><div id="riw"></div></div></div>
 <div id="tabC">
 <div class="card">
 <b>💬 AI Biasa</b>
@@ -93,11 +111,26 @@ last=d;$('sig').textContent=s||'—';$('sig').className=s;$('why').textContent=d
 $('price').textContent=typeof d.hargaUSD==='number'?`US$${d.hargaUSD.toLocaleString('id-ID')}`+(d.kursIDR?` ≈ ${rp(d.hargaUSD*d.kursIDR)} (kurs ${rp(d.kursIDR)})`:''):'';
 $('basis').textContent='Dasar: screenshot Anda • '+new Date().toLocaleString('id-ID');
 $('lv').textContent=s&&d.entry!=null?`Entry: ${d.entry}\nStop Loss: ${d.sl}\nTake Profit: ${d.tp}\nKapan entry: ${d.waktu||'-'}`:'Level Entry/SL/TP tidak tersedia.';
+tampil(d,s);
 speech=(s&&d.entry!=null?`Entry ${d.entry}, stop loss ${d.sl}, take profit ${d.tp}. `:'')+(s?`Sinyal ${s==='BUY'?'bai':'sel'}. `:'')+d.alasan;speak();
 }catch(e){$('why').textContent=e.message||'Analisis gagal.'}
 finally{go.disabled=ask.disabled=false}
 }
-function reset(){last=null;speech='';$('sig').textContent='—';$('sig').className='';$('price').textContent=$('basis').textContent=$('lv').textContent='';$('why').textContent='Tekan Analisis.'}
+const baca=()=>{try{return JSON.parse(localStorage.getItem('riwayat'))||[]}catch(e){return[]}};
+function baris(p,a,b){const r=document.createElement('div');r.className='row';const x=document.createElement('span'),y=document.createElement('b');x.textContent=a;y.textContent=b;r.append(x,y);p.append(r)}
+function level(d){const c=$('cv'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);const v=[d.entry,d.sl,d.tp],mn=Math.min(...v),mx=Math.max(...v);g.font='bold 18px system-ui';
+[['TP',d.tp,'#2ecc80'],['Entry',d.entry,'#5b8cff'],['SL',d.sl,'#ff5a5f']].forEach(([n,h,w])=>{const y=185-(h-mn)/(mx-mn||1)*150;g.strokeStyle=g.fillStyle=w;g.lineWidth=2;g.setLineDash([10,7]);g.beginPath();g.moveTo(0,y);g.lineTo(600,y);g.stroke();g.fillText(n+': '+h,12,y-7)});g.setLineDash([])}
+function tampil(d,s){
+$('hasil').className='card '+s;$('guide').textContent=$('tek').textContent=$('rr').textContent='';$('plan').hidden=!s;if(!s)return;
+if(d.entry!=null){const q=Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl);$('rr').textContent='Risk : Reward = 1 : '+q.toFixed(1);
+[['Entry ('+s+')',d.entry,'#5b8cff'],['Stop Loss',d.sl,'#ff5a5f'],['Take Profit',d.tp,'#2ecc80']].forEach(([n,h,w])=>{const e=document.createElement('div');e.className='lvl';e.style.borderColor=w;e.textContent=n;const b=document.createElement('b');b.textContent=h;e.append(b);$('guide').append(e)});
+level(d);$('cv').nextElementSibling.textContent='Skema level dari AI, bukan grafik harga.';$('lv').textContent='Kapan entry: '+(d.waktu||'-')}
+else $('guide').textContent='Level tidak terbaca dari screenshot.';
+[['Tren',d.tren],['Momentum',d.momentum],['Support',d.support],['Resistance',d.resistance]].forEach(([a,b])=>baris($('tek'),a,b||'-'));
+const h=baca();h.unshift({w:new Date().toLocaleString('id-ID'),p:$('pair').value+' '+$('tf').value,s});try{localStorage.setItem('riwayat',JSON.stringify(h.slice(0,20)))}catch(e){}
+}
+function riwayat(){$('riw').textContent='';const h=baca();if(!h.length)$('riw').textContent='Belum ada analisis.';h.forEach(x=>baris($('riw'),x.p+' • '+x.w,x.s))}
+function reset(){$('plan').hidden=true;$('hasil').className='card';$('rr').textContent='';last=null;speech='';$('sig').textContent='—';$('sig').className='';$('price').textContent=$('basis').textContent=$('lv').textContent='';$('why').textContent='Tekan Analisis.'}
 $('img').onchange=$('pair').onchange=$('tf').onchange=reset;
 $('go').onclick=()=>run('');
 $('ask').onclick=()=>{const q=$('q').value.trim();if(q)run(q)};
@@ -117,8 +150,8 @@ document.body.insertAdjacentHTML('beforeend',`<div id="kunci" style="position:fi
 $('masuk').onclick=()=>{kode=$('masukkan').value.trim();cekKunci()};
 }
 cekKunci().catch(()=>{});
-function tab(c){$('tabA').hidden=c;$('tabC').hidden=!c;$('bA').className=c?'alt':'';$('bC').className=c?'':'alt';if(window.speechSynthesis)speechSynthesis.cancel()}
-$('bA').onclick=()=>tab(false);$('bC').onclick=()=>tab(true);
+function tab(n){[['tabC','bC'],['tabA','bA'],['tabR','bR']].forEach(([t,b],i)=>{$(t).hidden=i!==n;$(b).className=i===n?'':'alt'});if(window.speechSynthesis)speechSynthesis.cancel()}
+$('bC').onclick=()=>tab(0);$('bA').onclick=()=>tab(1);$('bR').onclick=()=>{riwayat();tab(2)};
 const hist=[];
 $('kirim').onclick=async()=>{
 const f=$('cf').files[0];const q=$('cq').value.trim()||(f?'Jelaskan foto ini':'');if(!q)return;
