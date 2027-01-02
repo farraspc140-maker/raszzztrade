@@ -36,14 +36,29 @@ button.alt{background:#171b38;border-color:#2f3566}
 .lvl{border-left:3px solid;padding:4px 10px;margin:10px 0}.lvl b{display:block;font-size:20px}
 .row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #232850}
 #kunci{background:#070915!important}
+h1{display:flex;align-items:center;gap:10px;color:#fff}h1 em{font-style:normal;color:#a576ff}
+#pro{margin-left:auto;border:1px solid #8b5cf6;border-radius:12px;padding:5px 14px;font-size:14px;color:#c9a9ff}
+button{background:linear-gradient(90deg,#5b3df5,#9b4dff);color:#fff;border:0;box-shadow:0 0 14px #7c4dff66}
+button.alt{background:transparent;color:#9aa0c8;border:0;box-shadow:none}
+.card{box-shadow:0 0 18px #3b2f8f33}
+#pills{display:flex;gap:4px;margin-bottom:10px}#pills button{padding:6px 0;font-size:13px}
+#hasil{padding:16px;text-align:left}#hasil.BUY,#hasil.SELL{box-shadow:0 0 24px currentColor}#hasil.BUY{color:#2ecc80}#hasil.SELL{color:#ff5a5f}
+.top{display:flex;justify-content:space-between;align-items:center;color:#eee}
+#hasil #sig{font-size:52px;text-align:left}#pot{font-size:30px;font-weight:800;text-align:right}
+#prev{width:100%;border-radius:12px;margin-top:8px}
+#guide{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.lvl{border:1px solid;border-radius:14px;margin:0;padding:10px;font-size:12px;background:#10132a;overflow-wrap:anywhere}.lvl b{font-size:17px}
+#nav button{font-size:12px}
+#why,#lv{color:#eee}
 </style>
 </head>
 <body>
 <main>
-<h1>📊 RaszzzTrade.AI<small>Analisis • Rencana • Trading lebih cermat</small></h1>
-<div id="nav"><button id="bC">💬 AI</button><button id="bA" class="alt">📈 Analisis</button><button id="bR" class="alt">🕘 Riwayat</button></div>
+<h1>📈<span>RaszzzTrade <em>AI</em><small>Analyze • Plan • Trade Smarter</small></span><span id="pro">👑 Pro</span></h1>
+<div id="nav"><button id="bC">💬 AI</button><button id="bA" class="alt">📈 Analisis</button><button id="bR" class="alt">🕘 Riwayat</button><button id="bS" class="alt">⚙️ Atur</button></div>
 <div id="tabA" hidden>
-<div class="card"><canvas id="cv" width="600" height="220"></canvas><small>Gambar ilustrasi, bukan harga live.</small></div>
+<div id="pills"></div>
+<div class="card"><img id="prev" alt="Grafik Anda" hidden><canvas id="cv" width="600" height="220"></canvas><small>Gambar ilustrasi, bukan harga live.</small></div>
 <div class="card">
 <div class="grid">
 <label>Pasangan<select id="pair"><option>XAUUSD</option><option>BTCUSD</option><option>ETHUSD</option><option>EURUSD</option></select></label>
@@ -55,8 +70,7 @@ button.alt{background:#171b38;border-color:#2f3566}
 <button id="go">Analisis Sekarang</button>
 </div>
 <div class="card" id="hasil">
-<small>REKOMENDASI</small>
-<div id="sig">—</div>
+<div class="top"><div><small>REKOMENDASI</small><div id="sig">—</div></div><div><small>Jarak ke TP</small><div id="pot">—</div></div></div>
 <div id="rr"></div>
 <div id="price" style="text-align:center;color:#d9b45b"></div>
 <div id="lv" style="text-align:center;white-space:pre-line;font-weight:700"></div>
@@ -67,7 +81,7 @@ button.alt{background:#171b38;border-color:#2f3566}
 <small id="voice"></small>
 </div>
 <div id="plan" hidden>
-<div class="card"><b>🎯 Panduan Entry</b><div id="guide"></div></div>
+<div id="guide"></div>
 <div class="card"><b>📉 Analisis Teknikal</b><div id="tek"></div></div>
 </div>
 <div class="card">
@@ -76,6 +90,7 @@ button.alt{background:#171b38;border-color:#2f3566}
 </div>
 </div>
 <div id="tabR" hidden><div class="card"><b>🕘 Riwayat Analisis</b><div id="riw"></div></div></div>
+<div id="tabS" hidden><div class="card"><b>⚙️ Pengaturan</b><button id="hapus">Hapus riwayat</button><button id="keluar">Ganti kode akses</button></div></div>
 <div id="tabC">
 <div class="card">
 <b>💬 AI Biasa</b>
@@ -121,7 +136,8 @@ function baris(p,a,b){const r=document.createElement('div');r.className='row';co
 function level(d){const c=$('cv'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);const v=[d.entry,d.sl,d.tp],mn=Math.min(...v),mx=Math.max(...v);g.font='bold 18px system-ui';
 [['TP',d.tp,'#2ecc80'],['Entry',d.entry,'#5b8cff'],['SL',d.sl,'#ff5a5f']].forEach(([n,h,w])=>{const y=185-(h-mn)/(mx-mn||1)*150;g.strokeStyle=g.fillStyle=w;g.lineWidth=2;g.setLineDash([10,7]);g.beginPath();g.moveTo(0,y);g.lineTo(600,y);g.stroke();g.fillText(n+': '+h,12,y-7)});g.setLineDash([])}
 function tampil(d,s){
-$('hasil').className='card '+s;$('guide').textContent=$('tek').textContent=$('rr').textContent='';$('plan').hidden=!s;if(!s)return;
+$('hasil').className='card '+s;$('guide').textContent=$('tek').textContent=$('rr').textContent='';$('plan').hidden=!s;$('pot').textContent='—';if(!s)return;
+if(d.entry!=null)$('pot').textContent=(Math.abs(d.tp-d.entry)/d.entry*100).toFixed(2)+'%';
 if(d.entry!=null){const q=Math.abs(d.tp-d.entry)/Math.abs(d.entry-d.sl);$('rr').textContent='Risk : Reward = 1 : '+q.toFixed(1);
 [['Entry ('+s+')',d.entry,'#5b8cff'],['Stop Loss',d.sl,'#ff5a5f'],['Take Profit',d.tp,'#2ecc80']].forEach(([n,h,w])=>{const e=document.createElement('div');e.className='lvl';e.style.borderColor=w;e.textContent=n;const b=document.createElement('b');b.textContent=h;e.append(b);$('guide').append(e)});
 level(d);$('cv').nextElementSibling.textContent='Skema level dari AI, bukan grafik harga.';$('lv').textContent='Kapan entry: '+(d.waktu||'-')}
@@ -150,9 +166,15 @@ document.body.insertAdjacentHTML('beforeend',`<div id="kunci" style="position:fi
 $('masuk').onclick=()=>{kode=$('masukkan').value.trim();cekKunci()};
 }
 cekKunci().catch(()=>{});
-function tab(n){[['tabC','bC'],['tabA','bA'],['tabR','bR']].forEach(([t,b],i)=>{$(t).hidden=i!==n;$(b).className=i===n?'':'alt'});if(window.speechSynthesis)speechSynthesis.cancel()}
+function tab(n){[['tabC','bC'],['tabA','bA'],['tabR','bR'],['tabS','bS']].forEach(([t,b],i)=>{$(t).hidden=i!==n;$(b).className=i===n?'':'alt'});if(window.speechSynthesis)speechSynthesis.cancel()}
 $('bC').onclick=()=>tab(0);$('bA').onclick=()=>tab(1);$('bR').onclick=()=>{riwayat();tab(2)};
 const hist=[];
+['M1','M5','M15','M30','H1','H4','D1'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.className=t===$('tf').value?'':'alt';b.onclick=()=>{$('tf').value=t;$('tf').onchange();[...$('pills').children].forEach(x=>x.className=x===b?'':'alt')};$('pills').append(b)});
+$('tf').parentElement.hidden=true;
+$('img').addEventListener('change',()=>{const f=$('img').files[0];$('prev').hidden=!f;if(f)$('prev').src=URL.createObjectURL(f)});
+$('bS').onclick=()=>tab(3);
+$('hapus').onclick=()=>{try{localStorage.removeItem('riwayat')}catch(e){}$('hapus').textContent='Riwayat terhapus'};
+$('keluar').onclick=()=>{try{localStorage.removeItem('kode')}catch(e){}location.reload()};
 $('kirim').onclick=async()=>{
 const f=$('cf').files[0];const q=$('cq').value.trim()||(f?'Jelaskan foto ini':'');if(!q)return;
 $('kirim').disabled=true;$('log').append('\nAnda: '+q+(f?' [foto]':'')+'\n');
